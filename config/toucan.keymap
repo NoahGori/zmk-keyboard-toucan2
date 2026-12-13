@@ -2,18 +2,53 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
 
-#define BASE 0
-#define SYM  1
-#define NAV  2
-#define NUM  3
-#define FUNC  4
-#define GAME 5
-#define HOT  6
+/*
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  TOUCAN KEYMAP
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ *  Physical layout: 3 rows x 6 keys per hand + 3 thumb keys per hand.
+ *  Bindings below are written in that same shape:
+ *
+ *      L00 L01 L02 L03 L04 L05     R00 R01 R02 R03 R04 R05
+ *      L10 L11 L12 L13 L14 L15     R10 R11 R12 R13 R14 R15
+ *      L20 L21 L22 L23 L24 L25     R20 R21 R22 R23 R24 R25
+ *                  LT0 LT1 LT2     RT0 RT1 RT2
+ *                (outer → inner)  (inner → outer)
+ *
+ *  LAYER ORDER MATTERS: when two layers are active, the higher number wins.
+ *  CHAT has to sit above the game layers (to cover them) and below SYM/NUM,
+ *  so that you can still type symbols and numbers in chat.
+ *
+ *  HOW TO GET AROUND
+ *    Typing ........ BASE, with SYM / NAV / NUM / FUNC on the thumb keys (hold)
+ *    Games ......... hold NAV (LT1), then tap:  X → RPG   C → LOL   V → GAME   B → WOW
+ *    Back to BASE .. RT2 (outer right thumb) on every game layer
+ *    Game hotkeys .. hold LT2 (inner left thumb) on any game layer → HOT
+ *                    (on WOW it goes to WOW+ instead)
+ *    Chat in game .. RT1 on GAME / LOL / WOW = sends Enter (opens chat) AND switches
+ *                    to the CHAT typing layer.  In CHAT:
+ *                      LT1 = Enter (send)  → returns to your game layer
+ *                      RT2 = Esc (cancel)  → returns to your game layer
+ */
+
+#define BASE  0
+#define GAME  1
+#define LOL   2
+#define RPG   3
+#define WOW   4
+#define CHAT  5
+#define SYM   6
+#define NAV   7
+#define NUM   8
+#define FUNC  9
+#define HOT   10
+#define WOWX  11
 
 / {
     behaviors {
         // Tap = number, hold = the numpad's usual nav function (Home/Up/PgUp, Left/-/Right, End/Down/PgDn)
-
+        // (Not used on any layer right now.)
         numnav: numnav {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
@@ -23,71 +58,233 @@
         };
     };
 
+    macros {
+        // Enter + toggle the CHAT layer.
+        //   On a game layer: opens game chat and switches to typing.
+        //   On CHAT:         sends the message and drops back to the game layer.
+        // Hold Shift first for Shift+Enter (e.g. LoL all-chat).
+        chat: chat {
+            compatible = "zmk,behavior-macro";
+            display-name = "Chat Enter";
+            #binding-cells = <0>;
+            bindings = <&macro_tap &kp RET &tog CHAT>;
+        };
+
+        // Esc + toggle the CHAT layer: cancels the message and returns to the game.
+        chat_esc: chat_esc {
+            compatible = "zmk,behavior-macro";
+            display-name = "Chat Esc";
+            #binding-cells = <0>;
+            bindings = <&macro_tap &kp ESC &tog CHAT>;
+        };
+    };
+
     keymap {
         compatible = "zmk,keymap";
 
-        // Physical layout: 3 rows x 12 cols (cols 0-5 = left hand, 6-11 = right hand)
-        // plus a 3-key thumb cluster per hand (left thumb L0-L2, right thumb R0-R2).
-
+        /* ── 0: BASE ─────────────────────────────────────────────────────────
+         *  Tab    Q    W    E    R    T   │   Y    U    I    O    P   Bspc
+         *  Shft   A    S    D    F    G   │   H    J    K    L    ;    '
+         *  Ctrl   Z    X    C    V    B   │   N    M    ,    .    /   Gui
+         *        SYM/Esc NAV/Ent NUM/Tab  │  RAlt Space FUNC/Esc
+         */
         base {
             display-name = "BASE";
             bindings = <
-&kp TAB  &kp Q  &kp W  &kp E  &kp R  &kp T  &kp Y  &kp U  &kp I  &kp O  &kp P  &kp BSPC  &kp LSHFT  &kp A  &kp S  &kp D  &kp F  &kp G  &kp H  &kp J  &kp K  &kp L  &kp SEMI  &kp APOSTROPHE  &kp LCTRL  &kp Z  &kp X  &kp C  &kp V  &kp B  &kp N  &kp M  &kp COMMA  &kp DOT  &kp FSLH  &kp LGUI  &lt 1 ESC  &lt 2 RET  &lt 3 TAB  &kp RALT  &kp SPACE  &lt 4 ESC
+&kp TAB    &kp Q      &kp W      &kp E      &kp R      &kp T          &kp Y      &kp U      &kp I      &kp O      &kp P      &kp BSPC
+&kp LSHFT  &kp A      &kp S      &kp D      &kp F      &kp G          &kp H      &kp J      &kp K      &kp L      &kp SEMI   &kp APOS
+&kp LCTRL  &kp Z      &kp X      &kp C      &kp V      &kp B          &kp N      &kp M      &kp COMMA  &kp DOT    &kp FSLH   &kp LGUI
+                      &lt SYM ESC  &lt NAV RET  &lt NUM TAB          &kp RALT   &kp SPACE  &lt FUNC ESC
             >;
         };
 
-        sym {
-            display-name = "SYM";
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans  &kp LBRC  &kp AMPS  &kp ASTRK  &kp LPAR  &kp RBRC  &trans  &trans  &kp LGUI  &kp LCTRL  &kp LSHFT  &kp LALT  &trans  &kp PLUS  &kp DLLR  &kp PRCNT  &kp CARET  &kp COLON  &kp DOUBLE_QUOTES  &trans  &trans  &trans  &trans  &trans  &trans  &kp PIPE  &kp EXCL  &kp AT  &kp HASH  &kp TILDE  &trans  &trans  &trans  &trans  &kp UNDER  &kp LPAR  &kp RPAR
-            >;
-        };
-
-        nav {
-            display-name = "NAV";
-            bindings = <
-&kp PSCRN  &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &kp LC(Y)  &kp LC(V)  &kp LC(C)  &kp LC(X)  &kp LC(Z)  &kp BACKSPACE  &bt BT_CLR  &kp LGUI  &kp LCTRL  &kp LSHFT  &kp LALT  &trans  &kp CAPS  &kp LEFT  &kp DOWN  &kp UP  &kp RIGHT  &kp DEL  &studio_unlock  &trans  &to 7  &to 6  &to 5  &trans  &kp INS  &kp HOME  &kp PG_DN  &kp PG_UP  &kp END  &kp PRINTSCREEN  &trans  &trans  &trans  &kp RET  &kp BSPC  &kp TAB
-            >;
-        };
-
-        num {
-            display-name = "NUM";
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans  &kp LEFT_BRACKET  &kp N7  &kp N8  &kp N9  &kp RIGHT_BRACKET  &trans  &trans  &kp LGUI  &kp LCTRL  &kp LSHFT  &kp LALT  &trans  &kp EQUAL  &kp N4  &kp N5  &kp N6  &kp SEMI  &kp APOSTROPHE  &trans  &trans  &trans  &trans  &trans  &trans  &kp BSLH  &kp N1  &kp N2  &kp N3  &kp GRAVE  &trans  &trans  &trans  &trans  &kp MINUS  &kp N0  &kp DOT
-            >;
-        };
-
-        func {
-            display-name = "FUNC";
-            bindings = <
-&trans  &kp F16  &kp F17  &kp F18  &kp F19  &trans  &kp PSCRN  &kp F7  &kp F8  &kp F9  &kp F12  &kp F13  &trans  &kp LGUI  &kp LCTRL  &kp LSHFT  &kp LALT  &trans  &kp SLCK  &kp F4  &kp F5  &kp F6  &kp F11  &kp F14  &trans  &kp C_PREV  &kp C_VOL_DN  &kp C_VOL_UP  &kp C_NEXT  &trans  &kp PAUSE_BREAK  &kp F1  &kp F2  &kp F3  &kp F10  &kp F15  &kp C_MUTE  &kp C_PLAY  &kp C_PAUSE  &kp TAB  &kp RET  &trans
-            >;
-        };
-
+        /* ── 1: GAME (general WASD-style, shifted one column right) ──────────
+         *  Tab    T    Q    W    E    R   │   Y    U    I    O    P   Esc
+         *  Shft   G    A    S    D    F   │   H    J    K    L    ;   Bspc
+         *  Ctrl   B    Z    X    C    V   │   N    M    ,    .    /   Caps
+         *         Alt Space [HOT]         │  (RAlt) CHAT  →BASE
+         */
         game {
             display-name = "GAME";
             bindings = <
-&kp TAB  &kp T  &kp Q  &kp W  &kp E  &kp R  &kp Y  &kp U  &kp I  &kp O  &kp P  &kp ESC  &kp LSHFT  &kp G  &kp A  &kp S  &kp D  &kp F  &kp H  &kp J  &kp K  &kp L  &kp SEMI  &kp BSPC  &kp LCTRL  &kp B  &kp Z  &kp X  &kp C  &kp V  &kp N  &kp M  &kp COMMA  &kp DOT  &kp FSLH  &kp CAPSLOCK  &kp LEFT_ALT  &kp SPACE  &mo 8  &trans  &kp RET  &to 0
+&kp TAB    &kp T      &kp Q      &kp W      &kp E      &kp R          &kp Y      &kp U      &kp I      &kp O      &kp P      &kp ESC
+&kp LSHFT  &kp G      &kp A      &kp S      &kp D      &kp F          &kp H      &kp J      &kp K      &kp L      &kp SEMI   &kp BSPC
+&kp LCTRL  &kp B      &kp Z      &kp X      &kp C      &kp V          &kp N      &kp M      &kp COMMA  &kp DOT    &kp FSLH   &kp CAPS
+                      &kp LALT   &kp SPACE  &mo HOT                   &trans     &chat      &to BASE
             >;
         };
 
+        /* ── 2: LOL (League of Legends) ──────────────────────────────────────
+         *  Tab    1    2    3    4    5   │   Y    U    I    O    P   Esc
+         *  Shft   Q    W    E    R    B   │   H    J    K    L    ;   Bspc
+         *  Ctrl   A    S    D    F    G   │   N    M    ,    .    /   Caps
+         *         Alt Space [HOT]         │  (RAlt) CHAT  →BASE
+         *  Tab = scoreboard, 1-5 = items/trinket (4), QWER = abilities,
+         *  D/F = summoners, B = recall, Ctrl+QWER = level up, Alt = self-cast.
+         *  Items 6 & 7: hold HOT.
+         */
         lol {
             display-name = "LOL";
             bindings = <
-&kp TAB  &kp N1  &kp N2  &kp N3  &kp N4  &kp N5  &kp Y  &kp U  &kp I  &kp O  &kp P  &kp ESC  &kp LSHFT  &kp Q  &kp W  &kp E  &kp R  &kp T  &kp H  &kp J  &kp K  &kp L  &kp SEMI  &kp BSPC  &kp LCTRL  &kp A  &kp S  &kp D  &kp F  &kp G  &kp N  &kp M  &kp COMMA  &kp DOT  &kp FSLH  &kp CAPSLOCK  &kp LEFT_ALT  &kp SPACE  &mo 8  &trans  &kp RET  &to 0
+&kp TAB    &kp N1     &kp N2     &kp N3     &kp N4     &kp N5         &kp Y      &kp U      &kp I      &kp O      &kp P      &kp ESC
+&kp LSHFT  &kp Q      &kp W      &kp E      &kp R      &kp B          &kp H      &kp J      &kp K      &kp L      &kp SEMI   &kp BSPC
+&kp LCTRL  &kp A      &kp S      &kp D      &kp F      &kp G          &kp N      &kp M      &kp COMMA  &kp DOT    &kp FSLH   &kp CAPS
+                      &kp LALT   &kp SPACE  &mo HOT                   &trans     &chat      &to BASE
             >;
         };
 
-        RPG {
+        /* ── 3: RPG (RPG Maker XP / VX / Ace / MV / MZ) ─────────────────────
+         *   X     Q   Ent   Up    Z   Esc   │  (base)
+         *  Shft   W   Left Down Right  C    │  (base)
+         *  Ctrl   Z    X    X    V    B     │  (base)
+         *         Alt Space [HOT]           │  (RAlt) (Space) →BASE
+         *  Confirm = Z / Ent / Space / C(XP)   Cancel/Menu = X / Esc
+         *  Dash = Shift   Page L/R = Q / W   Debug F-keys on HOT (F5, F9, ...)
+         */
+        rpg {
+            display-name = "RPG";
             bindings = <
-&kp X  &trans  &kp RET  &kp UP  &kp Z  &kp ESC  &trans  &trans  &trans  &trans  &trans  &trans  &kp LSHFT  &trans  &kp LEFT  &kp DOWN  &kp RIGHT  &kp C  &trans  &trans  &trans  &trans  &trans  &trans  &kp LCTRL  &trans  &trans  &kp X  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LALT  &kp SPACE  &mo 8  &trans  &trans  &to 0
+&kp X      &kp Q      &kp RET    &kp UP     &kp Z      &kp ESC        &trans     &trans     &trans     &trans     &trans     &trans
+&kp LSHFT  &kp W      &kp LEFT   &kp DOWN   &kp RIGHT  &kp C          &trans     &trans     &trans     &trans     &trans     &trans
+&kp LCTRL  &kp Z      &kp X      &kp X      &kp V      &kp B          &trans     &trans     &trans     &trans     &trans     &trans
+                      &kp LALT   &kp SPACE  &mo HOT                   &trans     &trans     &to BASE
             >;
         };
 
+        /* ── 4: WOW (World of Warcraft) ──────────────────────────────────────
+         *  Same hand position as GAME (W on top row, A S D on home row);
+         *  the bottom row becomes 1-5, right under your movement fingers.
+         *  Tab    T    Q    W    E    R   │   Y    U    I    O    P   Esc
+         *  Shft   G    A    S    D    F   │   H    J    K    L    ;   Bspc
+         *  Ctrl   1    2    3    4    5   │   N    M    ,    .    /   Caps
+         *         Alt Space [WOW+]        │  (RAlt) CHAT  →BASE
+         *  Right half = WoW's UI keys (P spellbook, N talents, L quests, M map...).
+         *  Hold WOW+ for 6-0, -, =, and B Z X C V.
+         */
+        wow {
+            display-name = "WOW";
+            bindings = <
+&kp TAB    &kp T      &kp Q      &kp W      &kp E      &kp R          &kp Y      &kp U      &kp I      &kp O      &kp P      &kp ESC
+&kp LSHFT  &kp G      &kp A      &kp S      &kp D      &kp F          &kp H      &kp J      &kp K      &kp L      &kp SEMI   &kp BSPC
+&kp LCTRL  &kp N1     &kp N2     &kp N3     &kp N4     &kp N5         &kp N      &kp M      &kp COMMA  &kp DOT    &kp FSLH   &kp CAPS
+                      &kp LALT   &kp SPACE  &mo WOWX                  &trans     &chat      &to BASE
+            >;
+        };
+
+        /* ── 5: CHAT (plain typing while in a game; toggled by CHAT key) ────
+         *  Tab    Q    W    E    R    T   │   Y    U    I    O    P   Bspc
+         *  Shft   A    S    D    F    G   │   H    J    K    L    ;    '
+         *  Ctrl   Z    X    C    V    B   │   N    M    ,    .    /   Shft
+         *        [SYM] Send  [NUM]        │  Bspc Space Cancel
+         *  Send = Enter + back to game, Cancel = Esc + back to game.
+         *  No Gui key here so you can't accidentally alt-tab out of a game.
+         */
+        chat {
+            display-name = "CHAT";
+            bindings = <
+&kp TAB    &kp Q      &kp W      &kp E      &kp R      &kp T          &kp Y      &kp U      &kp I      &kp O      &kp P      &kp BSPC
+&kp LSHFT  &kp A      &kp S      &kp D      &kp F      &kp G          &kp H      &kp J      &kp K      &kp L      &kp SEMI   &kp APOS
+&kp LCTRL  &kp Z      &kp X      &kp C      &kp V      &kp B          &kp N      &kp M      &kp COMMA  &kp DOT    &kp FSLH   &kp RSHFT
+                      &mo SYM    &chat      &mo NUM                   &kp BSPC   &kp SPACE  &chat_esc
+            >;
+        };
+
+        /* ── 6: SYM ──────────────────────────────────────────────────────────
+         *   ·     ·    ·    ·    ·    ·   │   {    &    *    (    }    ·
+         *   ·    Gui  Ctrl Shft  Alt  ·   │   +    $    %    ^    :    "
+         *   ·     ·    ·    ·    ·    ·   │   |    !    @    #    ~    ·
+         *              ·    ·    ·        │   _    (    )
+         */
+        sym {
+            display-name = "SYM";
+            bindings = <
+&trans     &trans     &trans     &trans     &trans     &trans         &kp LBRC   &kp AMPS   &kp ASTRK  &kp LPAR   &kp RBRC   &trans
+&trans     &kp LGUI   &kp LCTRL  &kp LSHFT  &kp LALT   &trans         &kp PLUS   &kp DLLR   &kp PRCNT  &kp CARET  &kp COLON  &kp DQT
+&trans     &trans     &trans     &trans     &trans     &trans         &kp PIPE   &kp EXCL   &kp AT     &kp HASH   &kp TILDE  &trans
+                      &trans     &trans     &trans                    &kp UNDER  &kp LPAR   &kp RPAR
+            >;
+        };
+
+        /* ── 7: NAV (+ Bluetooth, + game layer switches) ────────────────────
+         *  PScr  BT0  BT1  BT2  BT3  BT4   │  Redo Paste Copy  Cut  Undo Bspc
+         *  BTClr Gui  Ctrl Shft  Alt  ·    │  Caps Left  Down  Up  Right Del
+         *  Studio ·  →RPG →LOL →GAME →WOW   │  Ins  Home  PgDn PgUp End  PScr
+         *              ·    ·    ·         │  Ent  Bspc  Tab
+         */
+        nav {
+            display-name = "NAV";
+            bindings = <
+&kp PSCRN       &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4     &kp LC(Y)  &kp LC(V)  &kp LC(C)  &kp LC(X)  &kp LC(Z)  &kp BSPC
+&bt BT_CLR      &kp LGUI      &kp LCTRL     &kp LSHFT     &kp LALT      &trans           &kp CAPS   &kp LEFT   &kp DOWN   &kp UP     &kp RIGHT  &kp DEL
+&studio_unlock  &trans        &to RPG       &to LOL       &to GAME      &to WOW          &kp INS    &kp HOME   &kp PG_DN  &kp PG_UP  &kp END    &kp PSCRN
+                              &trans        &trans        &trans                         &kp RET    &kp BSPC   &kp TAB
+            >;
+        };
+
+        /* ── 8: NUM ──────────────────────────────────────────────────────────
+         *   ·     ·    ·    ·    ·    ·   │   [    7    8    9    ]    ·
+         *   ·    Gui  Ctrl Shft  Alt  ·   │   =    4    5    6    ;    '
+         *   ·     ·    ·    ·    ·    ·   │   \    1    2    3    `    ·
+         *              ·    ·    ·        │   -    0    .
+         */
+        num {
+            display-name = "NUM";
+            bindings = <
+&trans     &trans     &trans     &trans     &trans     &trans         &kp LBKT   &kp N7     &kp N8     &kp N9     &kp RBKT   &trans
+&trans     &kp LGUI   &kp LCTRL  &kp LSHFT  &kp LALT   &trans         &kp EQUAL  &kp N4     &kp N5     &kp N6     &kp SEMI   &kp APOS
+&trans     &trans     &trans     &trans     &trans     &trans         &kp BSLH   &kp N1     &kp N2     &kp N3     &kp GRAVE  &trans
+                      &trans     &trans     &trans                    &kp MINUS  &kp N0     &kp DOT
+            >;
+        };
+
+        /* ── 9: FUNC ─────────────────────────────────────────────────────────
+         *   ·    F16  F17  F18  F19   ·   │  PScr  F7   F8   F9   F12  F13
+         *   ·    Gui  Ctrl Shft  Alt  ·   │  ScLk  F4   F5   F6   F11  F14
+         *   ·   Prev Vol- Vol+ Next   ·   │  Paus  F1   F2   F3   F10  F15
+         *            Mute Play Pause      │  Tab  Ent   ·
+         */
+        func {
+            display-name = "FUNC";
+            bindings = <
+&trans     &kp F16     &kp F17       &kp F18       &kp F19     &trans       &kp PSCRN  &kp F7     &kp F8     &kp F9     &kp F12    &kp F13
+&trans     &kp LGUI    &kp LCTRL     &kp LSHFT     &kp LALT    &trans       &kp SLCK   &kp F4     &kp F5     &kp F6     &kp F11    &kp F14
+&trans     &kp C_PREV  &kp C_VOL_DN  &kp C_VOL_UP  &kp C_NEXT  &trans       &kp PAUSE_BREAK  &kp F1  &kp F2  &kp F3     &kp F10    &kp F15
+                       &kp C_MUTE    &kp C_PLAY    &kp C_PAUSE              &kp TAB    &kp RET    &trans
+            >;
+        };
+
+        /* ── 10: HOT (hold LT2 on any game layer) ────────────────────────────
+         *  Esc   Up    7    8    9   F5   │   ·   KP7  KP8  KP9  F1   F2
+         *  Left Right  4    5    6   F9   │   ·   KP4  KP5  KP6  F4   F6
+         *   0   Down   1    2    3   F3   │   ·   KP1  KP2  KP3  F7   F8
+         *            (game) (game) [held] │  KP0  Ent  (→BASE)
+         *  RT1 here is a plain Enter (the game layer's RT1 is the CHAT key).
+         */
         hot {
             display-name = "HOT";
             bindings = <
-&kp ESC  &kp UP  &kp N7  &kp N8  &kp N9  &kp F5  &trans  &kp KP_NUMBER_7  &kp KP_NUMBER_8  &kp KP_NUMBER_9  &kp F1  &kp F2  &kp LEFT  &kp RIGHT  &kp N4  &kp N5  &kp N6  &kp F9  &trans  &kp KP_NUMBER_4  &kp KP_NUMBER_5  &kp KP_NUMBER_6  &kp F4  &kp F6  &trans  &kp DOWN  &kp N1  &kp N2  &kp N3  &kp F3  &trans  &kp KP_N1  &kp KP_NUMBER_2  &kp KP_NUMBER_3  &kp F7  &kp F8  &trans  &trans  &trans  &trans  &trans  &trans
+&kp ESC    &kp UP     &kp N7     &kp N8     &kp N9     &kp F5         &trans     &kp KP_N7  &kp KP_N8  &kp KP_N9  &kp F1     &kp F2
+&kp LEFT   &kp RIGHT  &kp N4     &kp N5     &kp N6     &kp F9         &trans     &kp KP_N4  &kp KP_N5  &kp KP_N6  &kp F4     &kp F6
+&kp N0     &kp DOWN   &kp N1     &kp N2     &kp N3     &kp F3         &trans     &kp KP_N1  &kp KP_N2  &kp KP_N3  &kp F7     &kp F8
+                      &trans     &trans     &trans                    &kp KP_N0  &kp RET    &trans
+            >;
+        };
+
+        /* ── 11: WOW+ (hold LT2 on WOW) ──────────────────────────────────────
+         *  Number row goes +5 (1→6 ... 5→0), home row becomes B Z X C V.
+         *  Esc    -   (Q)  (W)  (E)   =   │  (WOW)
+         *  (Shft) B    Z    X    C    V   │  (WOW)
+         *  (Ctrl) 6    7    8    9    0   │  (WOW)
+         *         (Alt) (Space) [held]    │  (RAlt) Ent  (→BASE)
+         *  W still walks forward while this is held. RT1 = plain Enter.
+         */
+        wowx {
+            display-name = "WOW+";
+            bindings = <
+&kp ESC    &kp MINUS  &trans     &trans     &trans     &kp EQUAL      &trans     &trans     &trans     &trans     &trans     &trans
+&trans     &kp B      &kp Z      &kp X      &kp C      &kp V          &trans     &trans     &trans     &trans     &trans     &trans
+&trans     &kp N6     &kp N7     &kp N8     &kp N9     &kp N0         &trans     &trans     &trans     &trans     &trans     &trans
+                      &trans     &trans     &trans                    &trans     &kp RET    &trans
             >;
         };
     };
